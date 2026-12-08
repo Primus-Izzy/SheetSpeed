@@ -47,11 +47,13 @@ function quickPerformanceAudit() {
   }
 }
 
+const REPORT_SHEET_NAME = 'SheetSpeed Report';
+
 function performFullAudit() {
   try {
     const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
-    const sheets = spreadsheet.getSheets();
-    
+    const sheets = spreadsheet.getSheets().filter(sheet => sheet.getName() !== REPORT_SHEET_NAME);
+
     const audit = {
       timestamp: new Date(),
       spreadsheetName: spreadsheet.getName(),
@@ -260,42 +262,43 @@ function analyzeSheetFormulas(sheet) {
     let importRangeCount = 0;
     let inefficientLookupsCount = 0;
     let circularRefIssues = [];
-    
+
     const volatileFunctions = ['NOW', 'TODAY', 'RAND', 'RANDBETWEEN', 'INDIRECT', 'OFFSET'];
     const inefficientFunctions = ['VLOOKUP', 'HLOOKUP'];
-    
+
     formulas.forEach((row, rowIndex) => {
       row.forEach((formula, colIndex) => {
         if (formula && formula.toString().startsWith('=')) {
           const formulaText = formula.toString().toUpperCase();
-          
+
           // Check for volatile functions
           volatileFunctions.forEach(fn => {
             if (formulaText.includes(fn + '(')) {
               volatileFunctionCount++;
             }
           });
-          
+
           // Check for array formulas
           if (formulaText.includes('ARRAYFORMULA') || formulaText.includes('{')) {
             arrayFormulaCount++;
           }
-          
+
           // Check for IMPORTRANGE
           if (formulaText.includes('IMPORTRANGE')) {
             importRangeCount++;
           }
-          
+
           // Check for inefficient lookups
           inefficientFunctions.forEach(fn => {
             if (formulaText.includes(fn + '(') && formulaText.includes('FALSE')) {
               inefficientLookupsCount++;
             }
           });
-          
-          // Check for potential circular references (basic check)
+
+          // Self-reference check. Matching on whole A1 references only: a
+          // substring test flags A1 for a formula that mentions A10 or AA1.
           const cellRef = getColumnLetter(colIndex + 1) + (rowIndex + 1);
-          if (formulaText.includes(cellRef)) {
+          if (extractCellReferences_(formulaText)[cellRef]) {
             circularRefIssues.push({
               cell: cellRef,
               formula: formula.toString()
@@ -406,13 +409,15 @@ function analyzeSheetFormulas(sheet) {
     
     // Report circular reference issues
     if (circularRefIssues.length > 0) {
+      const sample = circularRefIssues.slice(0, 5).map(ref => ref.cell).join(', ');
       issues.push({
         type: 'potential_circular_references',
         severity: 'critical',
         sheet: sheetName,
-        description: `Sheet "${sheetName}" may have circular references`,
+        description: `Sheet "${sheetName}" has ${circularRefIssues.length} formula(s) that reference their own cell: ${sample}` +
+          (circularRefIssues.length > 5 ? ', ...' : ''),
         impact: 'High - Circular references can cause calculation errors and slowdowns',
-        location: sheetName
+        location: `${sheetName}!${circularRefIssues[0].cell}`
       });
     }
     
@@ -504,9 +509,6 @@ function analyzeScriptProject() {
   const recommendations = [];
   
   try {
-    // Get script project (this might not always work due to permissions)
-    const project = DriveApp.getFileById(SpreadsheetApp.getActiveSpreadsheet().getId());
-    
     // Basic script optimization tips (since we can't easily analyze code)
     recommendations.push({
       type: 'script_optimization',
@@ -583,8 +585,15 @@ function generatePerformanceReport() {
     }
     
     const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
-    const reportSheet = spreadsheet.insertSheet('SheetSpeed Report');
-    
+
+    // Reuse the existing report sheet - insertSheet() throws on the second run.
+    let reportSheet = spreadsheet.getSheetByName(REPORT_SHEET_NAME);
+    if (reportSheet) {
+      reportSheet.clear();
+    } else {
+      reportSheet = spreadsheet.insertSheet(REPORT_SHEET_NAME);
+    }
+
     // Header
     const header = [
       [`SheetSpeed Performance Report - ${spreadsheet.getName()}`],
@@ -612,29 +621,20 @@ function generatePerformanceReport() {
       reportSheet.getRange(currentRow, 1, 1, issueHeaders.length).setFontWeight('bold').setBackground('#f0f0f0');
       currentRow++;
       
-      result.audit.issues.forEach(issue => {
-        const issueRow = [
-          issue.severity.toUpperCase(),
-          issue.type.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()),
-          issue.sheet,
-          issue.description,
-          issue.impact
-        ];
-        reportSheet.getRange(currentRow, 1, 1, issueRow.length).setValues([issueRow]);
-        
-        // Color code by severity
-        if (issue.severity === 'critical') {
-          reportSheet.getRange(currentRow, 1).setBackground('#ffebee');
-        } else if (issue.severity === 'warning') {
-          reportSheet.getRange(currentRow, 1).setBackground('#fff3e0');
-        } else {
-          reportSheet.getRange(currentRow, 1).setBackground('#e8f5e8');
-        }
-        
-        currentRow++;
-      });
-      
-      currentRow += 2;
+      const issueRows = result.audit.issues.map(issue => [
+        issue.severity.toUpperCase(),
+        issue.type.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()),
+        issue.sheet,
+        issue.description,
+        issue.impact
+      ]);
+      const issueColors = result.audit.issues.map(issue => [
+        issue.severity === 'critical' ? '#ffebee' : (issue.severity === 'warning' ? '#fff3e0' : '#e8f5e8')
+      ]);
+
+      reportSheet.getRange(currentRow, 1, issueRows.length, issueHeaders.length).setValues(issueRows);
+      reportSheet.getRange(currentRow, 1, issueColors.length, 1).setBackgrounds(issueColors);
+      currentRow += issueRows.length + 2;
     }
     
     // Recommendations section
@@ -647,26 +647,19 @@ function generatePerformanceReport() {
       reportSheet.getRange(currentRow, 1, 1, recHeaders.length).setFontWeight('bold').setBackground('#f0f0f0');
       currentRow++;
       
-      result.audit.recommendations.forEach(rec => {
-        const recRow = [
-          rec.priority.toUpperCase(),
-          rec.sheet,
-          rec.title,
-          rec.description
-        ];
-        reportSheet.getRange(currentRow, 1, 1, recRow.length).setValues([recRow]);
-        
-        // Color code by priority
-        if (rec.priority === 'high') {
-          reportSheet.getRange(currentRow, 1).setBackground('#ffcdd2');
-        } else if (rec.priority === 'medium') {
-          reportSheet.getRange(currentRow, 1).setBackground('#ffe0b2');
-        } else {
-          reportSheet.getRange(currentRow, 1).setBackground('#dcedc8');
-        }
-        
-        currentRow++;
-      });
+      const recRows = result.audit.recommendations.map(rec => [
+        rec.priority.toUpperCase(),
+        rec.sheet,
+        rec.title,
+        rec.description
+      ]);
+      const recColors = result.audit.recommendations.map(rec => [
+        rec.priority === 'high' ? '#ffcdd2' : (rec.priority === 'medium' ? '#ffe0b2' : '#dcedc8')
+      ]);
+
+      reportSheet.getRange(currentRow, 1, recRows.length, recHeaders.length).setValues(recRows);
+      reportSheet.getRange(currentRow, 1, recColors.length, 1).setBackgrounds(recColors);
+      currentRow += recRows.length;
     }
     
     // Auto-resize columns
@@ -680,6 +673,101 @@ function generatePerformanceReport() {
   } catch (error) {
     console.error('Error generating report:', error);
     SpreadsheetApp.getUi().alert('Error', 'Failed to generate report: ' + error.message, SpreadsheetApp.getUi().ButtonSet.OK);
+  }
+}
+
+/**
+ * Pulls whole A1-style references out of an upper-cased formula.
+ *
+ * The leading character class stops AA1 from matching A1 and the trailing
+ * look-ahead stops A10/A11 from matching A1. References qualified with a sheet
+ * name ("Sheet2!A1") are deliberately excluded - they are not self-references.
+ */
+const CELL_REFERENCE_RE = /(?:^|[^A-Z0-9_$!.])\$?([A-Z]{1,3})\$?(\d{1,7})(?![0-9])/g;
+
+function extractCellReferences_(formulaText) {
+  const refs = {};
+  CELL_REFERENCE_RE.lastIndex = 0;
+
+  let match;
+  while ((match = CELL_REFERENCE_RE.exec(formulaText)) !== null) {
+    refs[match[1] + match[2]] = true;
+  }
+
+  return refs;
+}
+
+/**
+ * Real, single-sheet audit used by the sidebar's Quick Scan. It runs the same
+ * analyzeSheet() backend as the full audit, restricted to the active sheet, and
+ * reports measured numbers only.
+ */
+function performQuickScan() {
+  try {
+    const sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+    const sheetName = sheet.getName();
+    const lastRow = sheet.getLastRow();
+    const lastColumn = sheet.getLastColumn();
+    const maxRows = sheet.getMaxRows();
+    const maxColumns = sheet.getMaxColumns();
+
+    const metrics = {
+      sheetName: sheetName,
+      lastRow: lastRow,
+      lastColumn: lastColumn,
+      usedCells: lastRow * lastColumn,
+      allocatedCells: maxRows * maxColumns,
+      emptyAllocatedCells: Math.max(0, (maxRows * maxColumns) - (lastRow * lastColumn)),
+      formulaCells: 0,
+      volatileFormulaCells: 0,
+      importRangeCells: 0,
+      arrayFormulaCells: 0,
+      sampledRows: 0,
+      sampledColumns: 0,
+      sampleTruncated: false
+    };
+
+    if (lastRow > 0 && lastColumn > 0) {
+      const rows = Math.min(lastRow, 1000);
+      const cols = Math.min(lastColumn, 26);
+      metrics.sampledRows = rows;
+      metrics.sampledColumns = cols;
+      metrics.sampleTruncated = rows < lastRow || cols < lastColumn;
+
+      const volatileFunctions = ['NOW(', 'TODAY(', 'RAND(', 'RANDBETWEEN(', 'INDIRECT(', 'OFFSET('];
+      const formulas = sheet.getRange(1, 1, rows, cols).getFormulas();
+
+      formulas.forEach(row => {
+        row.forEach(formula => {
+          if (!formula) return;
+          const text = formula.toUpperCase();
+          metrics.formulaCells++;
+          if (volatileFunctions.some(fn => text.includes(fn))) metrics.volatileFormulaCells++;
+          if (text.includes('IMPORTRANGE(')) metrics.importRangeCells++;
+          if (text.includes('ARRAYFORMULA(')) metrics.arrayFormulaCells++;
+        });
+      });
+    }
+
+    const sheetAudit = analyzeSheet(sheet);
+    const summary = { critical: 0, warning: 0, info: 0 };
+    sheetAudit.issues.forEach(issue => {
+      if (summary[issue.severity] !== undefined) summary[issue.severity]++;
+    });
+
+    return {
+      success: true,
+      scan: {
+        metrics: metrics,
+        summary: summary,
+        issues: sheetAudit.issues,
+        recommendations: sheetAudit.recommendations
+      }
+    };
+
+  } catch (error) {
+    console.error('Error performing quick scan:', error);
+    return { success: false, message: 'Failed to scan the active sheet: ' + error.message };
   }
 }
 
@@ -697,7 +785,7 @@ function getColumnLetter(columnNumber) {
 function optimizeSheet(optimizationData) {
   try {
     const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
-    const sheet = spreadsheet.getSheetByName(optimizationData.sheetName);
+    const sheet = spreadsheet.getActiveSheet();
     
     if (!sheet) {
       return { success: false, message: 'Sheet not found.' };
@@ -741,29 +829,45 @@ function optimizeSheet(optimizationData) {
   }
 }
 
+function isBlankCell_(cell) {
+  return cell === '' || cell === null || cell === undefined;
+}
+
+/**
+ * Deletes the given ascending 1-based indexes using one call per contiguous run
+ * instead of one call per index. Returns how many were deleted.
+ */
+function deleteContiguousBatches_(indexes, deleteFn) {
+  let deleted = 0;
+  let i = indexes.length - 1;
+
+  while (i >= 0) {
+    let count = 1;
+    while (i - count >= 0 && indexes[i - count] === indexes[i] - count) count++;
+    deleteFn(indexes[i] - count + 1, count);
+    deleted += count;
+    i -= count;
+  }
+
+  return deleted;
+}
+
 function removeEmptyRows(sheet) {
   try {
     const lastRow = sheet.getLastRow();
     const lastCol = sheet.getLastColumn();
-    
-    if (lastRow <= 1) return 0;
-    
+
+    if (lastRow <= 1 || lastCol === 0) return 0;
+
     const data = sheet.getRange(1, 1, lastRow, lastCol).getValues();
-    let emptyRowsRemoved = 0;
-    
-    // Work backwards to avoid index issues
-    for (let i = data.length - 1; i >= 0; i--) {
-      const row = data[i];
-      const isEmpty = row.every(cell => cell === '' || cell === null || cell === undefined);
-      
-      if (isEmpty) {
-        sheet.deleteRow(i + 1);
-        emptyRowsRemoved++;
-      }
+    const emptyRows = [];
+
+    for (let i = 0; i < data.length; i++) {
+      if (data[i].every(isBlankCell_)) emptyRows.push(i + 1);
     }
-    
-    return emptyRowsRemoved;
-    
+
+    return deleteContiguousBatches_(emptyRows, (start, count) => sheet.deleteRows(start, count));
+
   } catch (error) {
     console.error('Error removing empty rows:', error);
     return 0;
@@ -774,31 +878,25 @@ function removeEmptyColumns(sheet) {
   try {
     const lastRow = sheet.getLastRow();
     const lastCol = sheet.getLastColumn();
-    
+
     if (lastCol <= 1 || lastRow === 0) return 0;
-    
+
     const data = sheet.getRange(1, 1, lastRow, lastCol).getValues();
-    let emptyColsRemoved = 0;
-    
-    // Work backwards to avoid index issues
-    for (let col = lastCol - 1; col >= 0; col--) {
+    const emptyCols = [];
+
+    for (let col = 0; col < lastCol; col++) {
       let isEmpty = true;
-      
       for (let row = 0; row < data.length; row++) {
-        if (data[row][col] !== '' && data[row][col] !== null && data[row][col] !== undefined) {
+        if (!isBlankCell_(data[row][col])) {
           isEmpty = false;
           break;
         }
       }
-      
-      if (isEmpty) {
-        sheet.deleteColumn(col + 1);
-        emptyColsRemoved++;
-      }
+      if (isEmpty) emptyCols.push(col + 1);
     }
-    
-    return emptyColsRemoved;
-    
+
+    return deleteContiguousBatches_(emptyCols, (start, count) => sheet.deleteColumns(start, count));
+
   } catch (error) {
     console.error('Error removing empty columns:', error);
     return 0;

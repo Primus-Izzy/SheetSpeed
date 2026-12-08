@@ -4,63 +4,64 @@
 
 ## 1. Summary
 
-SheetSpeed is a Google Sheets add-on designed to help users optimize the performance of their spreadsheets. It analyzes your sheet for common performance bottlenecks, identifies slow formulas or scripts, and provides actionable recommendations to improve loading times and overall responsiveness. This tool is essential for anyone who works with large or complex Google Sheets and experiences slowdowns.
+SheetSpeed inspects a Google Sheet for common performance problems, scores it, and lists
+what to change. Everything it reports is measured from the live spreadsheet — there are no
+canned assessments and no placeholder results.
 
-## 2. Core Features
+## 2. What it checks
 
-*   **Performance Audit:**
-    *   Scan your spreadsheet for common performance issues (e.g., excessive volatile functions, inefficient `IMPORTRANGE` usage, too many conditional formatting rules).
-*   **Formula Analyzer:**
-    *   Identify slow or inefficient formulas.
-    *   Suggest alternative, more performant formulas.
-*   **Script Optimizer:**
-    *   Analyze Apps Script code for common performance pitfalls (e.g., excessive API calls, inefficient loops).
-    *   Provide recommendations for optimizing script execution.
-*   **Optimization Recommendations:**
-    *   Generate a report with actionable steps to improve your spreadsheet's performance.
-    *   Prioritize recommendations based on potential impact.
+### Per sheet
+* **Size** — used cells; critical above 500,000, warning above 200,000.
+* **Formulas** (sampled: first 1,000 rows × 26 columns, and only on sheets under 100,000
+  used cells) — counts of volatile functions (`NOW`, `TODAY`, `RAND`, `RANDBETWEEN`,
+  `INDIRECT`, `OFFSET`), `IMPORTRANGE`, array formulas, and `VLOOKUP`/`HLOOKUP` with exact
+  match.
+* **Self-referencing formulas** — a formula whose text contains its own A1 address.
+  Matching is on whole references: `A1` is not flagged because the formula mentions `A10`,
+  `A11` or `AA1`, and sheet-qualified references (`Sheet2!A1`) are not counted as
+  self-references. This is a text check, not a dependency graph — it catches direct
+  self-reference, not multi-cell cycles.
+* **Conditional formatting** — warning above 10 rules.
+* **Protected ranges** — informational above 20.
+* **Data validation** — informational above 100 rules in the first 1,000 × 26 cells.
 
-## 3. Technical Stack
+### Per spreadsheet
+* Sheet count (warning above 20) and named-range count (informational above 50).
+* A fixed list of Apps Script best practices. **This is generic advice, not an analysis of
+  your script** — Apps Script cannot read its own project source without the Apps Script
+  API, which this add-on does not use.
 
-*   **Backend:** Google Apps Script, leveraging `SpreadsheetApp` to read sheet structure and formulas, and potentially parsing Apps Script project files.
-*   **Frontend:** A sidebar built with HTML Service for displaying audit results and recommendations.
-*   **Data Storage:** The add-on does not store any user data. It analyzes the active spreadsheet.
+The performance score is `100 − (15 × critical) − (5 × warning) − (1 × info)`, floored at 0.
 
-## 4. Implementation Roadmap
+## 3. Features
 
-### Phase 1: Basic Performance Audit (MVP)
-*   Implement a basic audit that identifies common spreadsheet performance issues.
-*   Provide general recommendations for improvement.
+* **Run Complete Audit** — every sheet plus spreadsheet-level checks.
+* **Quick Scan** — the same `analyzeSheet` backend run against the **active sheet only**,
+  returning real measured counts (used cells, allocated grid, empty allocated cells,
+  formula/volatile/IMPORTRANGE/ARRAYFORMULA counts) and the issues found. Earlier versions
+  of this button were a two-second timer that printed "your sheet appears to be in good
+  condition" without analysing anything; that has been replaced.
+* **Analyze Formulas Only** — filters the full audit down to formula-related issues.
+* **Generate Report** — writes the audit into a sheet named `SheetSpeed Report`. The sheet
+  is reused and cleared on re-run (previously the second run threw because `insertSheet`
+  rejects a duplicate name), and the report sheet is excluded from the audit itself.
+* **Automatic optimizations** — remove empty rows, remove empty columns, clear formatting
+  outside the data range. Row and column deletions are batched into one API call per
+  contiguous run instead of one call per row.
 
-### Phase 2: Formula Analyzer
-*   Develop a formula analyzer that can identify and suggest optimizations for inefficient formulas.
+## 4. Caveats
 
-### Phase 3: Script Optimizer
-*   Add the ability to analyze Apps Script code for performance bottlenecks.
+* Optimizations are **destructive and have no undo** beyond the spreadsheet's own version
+  history. Empty rows/columns are removed permanently; "clear excessive formatting" clears
+  formatting outside the used range.
+* Formula analysis is sampled, so counts on very wide or very tall sheets are lower bounds.
+  The sidebar says so when the sample was truncated.
+* Thresholds are heuristics, not measurements of your actual load time.
 
-### Phase 4: Automated Optimizations
-*   Explore features for automatically applying certain optimizations (e.g., converting volatile functions to static values, optimizing range references).
+## 5. Technical stack
 
-## 5. Market and Competition
-
-*   **Target Audience:** Google Sheets power users, data analysts, and anyone experiencing slow spreadsheet performance.
-*   **Key Competitors:** Some online articles and blogs provide manual optimization tips. SheetSpeed aims to automate the analysis and recommendation process.
-*   **Competitive Advantage:**
-    *   **Automation:** Automates the identification of performance bottlenecks.
-    *   **Actionable Insights:** Provides specific recommendations for improvement.
-    *   **Integration:** Seamlessly integrated with Google Sheets.
-
-## 6. Go-To-Market Strategy
-
-*   **Positioning:** "Supercharge your Google Sheets performance."
-*   **Distribution:** Publish on the Google Workspace Marketplace.
-*   **Content:** Create tutorials on Google Sheets performance best practices and how SheetSpeed can help optimize spreadsheets.
-
-## 7. Technical Feasibility and Quotas
-
-*   The application is technically feasible using Google Apps Script.
-*   **Quotas to consider:**
-    *   **Script runtime:** Analyzing very large or complex spreadsheets could be slow.
-*   **Important Considerations:**
-    *   Accurately identifying all performance bottlenecks can be challenging.
-    *   The add-on will need to provide clear explanations for its recommendations.
+* **Backend:** Google Apps Script (V8), `SpreadsheetApp` only. No external requests, no
+  Drive access.
+* **Frontend:** HTML Service sidebar. Server data is escaped with the file-local
+  `escapeHtml` helper before insertion into the DOM.
+* **Scopes:** `spreadsheets.currentonly`, `script.container.ui`. Nothing else is requested.
