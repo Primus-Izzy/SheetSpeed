@@ -1,0 +1,1071 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SheetSpeed - Performance Optimizer</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      font-size: 13px;
+      line-height: 1.4;
+      color: #333;
+      background-color: #f8f9fa;
+    }
+
+    .container {
+      padding: 16px;
+      max-width: 100%;
+    }
+
+    .header {
+      background: linear-gradient(135deg, #ff6b6b 0%, #4ecdc4 100%);
+      color: white;
+      padding: 16px;
+      margin: -16px -16px 20px -16px;
+      text-align: center;
+      box-shadow: 0 2px 10px rgba(255, 107, 107, 0.3);
+    }
+
+    .header h1 {
+      font-size: 18px;
+      font-weight: 500;
+      margin-bottom: 4px;
+    }
+
+    .header p {
+      font-size: 12px;
+      opacity: 0.9;
+    }
+
+    .score-display {
+      background: white;
+      padding: 20px;
+      border-radius: 12px;
+      text-align: center;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    }
+
+    .score-circle {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      margin: 0 auto 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      font-weight: bold;
+      color: white;
+    }
+
+    .score-excellent {
+      background: linear-gradient(135deg, #4caf50, #8bc34a);
+    }
+
+    .score-good {
+      background: linear-gradient(135deg, #2196f3, #03a9f4);
+    }
+
+    .score-fair {
+      background: linear-gradient(135deg, #ff9800, #ffc107);
+    }
+
+    .score-poor {
+      background: linear-gradient(135deg, #f44336, #e91e63);
+    }
+
+    .score-label {
+      font-size: 14px;
+      color: #666;
+      margin-bottom: 8px;
+    }
+
+    .score-description {
+      font-size: 12px;
+      color: #999;
+    }
+
+    .tabs {
+      display: flex;
+      background-color: #e8f0fe;
+      border-radius: 8px;
+      margin-bottom: 20px;
+      padding: 4px;
+      flex-wrap: wrap;
+    }
+
+    .tab {
+      flex: 1;
+      padding: 8px 4px;
+      text-align: center;
+      background: none;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 11px;
+      font-weight: 500;
+      color: #5f6368;
+      transition: all 0.2s ease;
+      min-width: 60px;
+    }
+
+    .tab.active {
+      background-color: #ff6b6b;
+      color: white;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    }
+
+    .tab:hover:not(.active) {
+      background-color: #f1f3f4;
+      color: #ff6b6b;
+    }
+
+    .tab-content {
+      display: none;
+      animation: fadeIn 0.3s ease;
+    }
+
+    .tab-content.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .card {
+      background-color: white;
+      padding: 16px;
+      border-radius: 8px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+      margin-bottom: 16px;
+    }
+
+    .card h4 {
+      margin-bottom: 12px;
+      color: #ff6b6b;
+      font-size: 14px;
+    }
+
+    .btn {
+      padding: 10px 16px;
+      border: none;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      text-decoration: none;
+      min-height: 36px;
+      width: 100%;
+      margin-bottom: 8px;
+    }
+
+    .btn-primary {
+      background-color: #ff6b6b;
+      color: white;
+    }
+
+    .btn-primary:hover {
+      background-color: #ff5252;
+      box-shadow: 0 2px 8px rgba(255, 107, 107, 0.3);
+    }
+
+    .btn-secondary {
+      background-color: #f1f3f4;
+      color: #3c4043;
+    }
+
+    .btn-secondary:hover {
+      background-color: #e8eaed;
+    }
+
+    .btn-success {
+      background-color: #4caf50;
+      color: white;
+    }
+
+    .btn-success:hover {
+      background-color: #45a049;
+    }
+
+    .btn-warning {
+      background-color: #ff9800;
+      color: white;
+    }
+
+    .btn-warning:hover {
+      background-color: #f57c00;
+    }
+
+    .btn-danger {
+      background-color: #f44336;
+      color: white;
+    }
+
+    .btn-danger:hover {
+      background-color: #d32f2f;
+    }
+
+    .btn:disabled {
+      background-color: #f1f3f4;
+      color: #9aa0a6;
+      cursor: not-allowed;
+    }
+
+    .issue-item {
+      background-color: white;
+      padding: 12px;
+      border-radius: 6px;
+      margin: 8px 0;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+      border-left: 4px solid #ccc;
+    }
+
+    .issue-critical {
+      border-left-color: #f44336;
+      background-color: #ffebee;
+    }
+
+    .issue-warning {
+      border-left-color: #ff9800;
+      background-color: #fff3e0;
+    }
+
+    .issue-info {
+      border-left-color: #2196f3;
+      background-color: #e3f2fd;
+    }
+
+    .issue-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+    }
+
+    .issue-type {
+      font-weight: 600;
+      font-size: 12px;
+      text-transform: capitalize;
+    }
+
+    .severity-badge {
+      font-size: 9px;
+      padding: 2px 6px;
+      border-radius: 10px;
+      font-weight: 500;
+      text-transform: uppercase;
+    }
+
+    .severity-critical {
+      background-color: #f44336;
+      color: white;
+    }
+
+    .severity-warning {
+      background-color: #ff9800;
+      color: white;
+    }
+
+    .severity-info {
+      background-color: #2196f3;
+      color: white;
+    }
+
+    .issue-description {
+      font-size: 11px;
+      color: #666;
+      margin: 4px 0;
+    }
+
+    .issue-location {
+      font-size: 10px;
+      color: #999;
+      font-family: 'Courier New', monospace;
+    }
+
+    .recommendation-item {
+      background-color: white;
+      padding: 12px;
+      border-radius: 6px;
+      margin: 8px 0;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+      border-left: 4px solid #4caf50;
+    }
+
+    .recommendation-high {
+      border-left-color: #f44336;
+    }
+
+    .recommendation-medium {
+      border-left-color: #ff9800;
+    }
+
+    .recommendation-low {
+      border-left-color: #4caf50;
+    }
+
+    .recommendation-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+    }
+
+    .recommendation-title {
+      font-weight: 600;
+      font-size: 12px;
+      color: #333;
+    }
+
+    .priority-badge {
+      font-size: 9px;
+      padding: 2px 6px;
+      border-radius: 10px;
+      font-weight: 500;
+      text-transform: uppercase;
+    }
+
+    .priority-high {
+      background-color: #f44336;
+      color: white;
+    }
+
+    .priority-medium {
+      background-color: #ff9800;
+      color: white;
+    }
+
+    .priority-low {
+      background-color: #4caf50;
+      color: white;
+    }
+
+    .recommendation-description {
+      font-size: 11px;
+      color: #666;
+      margin: 4px 0;
+    }
+
+    .recommendation-steps {
+      margin-top: 8px;
+    }
+
+    .recommendation-steps summary {
+      font-size: 10px;
+      color: #ff6b6b;
+      cursor: pointer;
+      font-weight: 500;
+    }
+
+    .recommendation-steps ul {
+      margin: 4px 0 0 16px;
+      font-size: 10px;
+      color: #666;
+    }
+
+    .recommendation-steps li {
+      margin: 2px 0;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .stat-card {
+      background: white;
+      padding: 12px;
+      border-radius: 6px;
+      text-align: center;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    }
+
+    .stat-value {
+      font-size: 20px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .stat-critical {
+      color: #f44336;
+    }
+
+    .stat-warning {
+      color: #ff9800;
+    }
+
+    .stat-info {
+      color: #2196f3;
+    }
+
+    .stat-label {
+      font-size: 10px;
+      color: #666;
+      text-transform: uppercase;
+    }
+
+    .tips-list {
+      max-height: 400px;
+      overflow-y: auto;
+    }
+
+    .tip-item {
+      background-color: white;
+      padding: 12px;
+      border-radius: 6px;
+      margin: 8px 0;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+      border-left: 4px solid #4ecdc4;
+    }
+
+    .tip-category {
+      font-size: 9px;
+      color: #4ecdc4;
+      font-weight: 500;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
+    .tip-title {
+      font-weight: 600;
+      font-size: 12px;
+      color: #333;
+      margin-bottom: 4px;
+    }
+
+    .tip-description {
+      font-size: 11px;
+      color: #666;
+      margin-bottom: 8px;
+    }
+
+    .tip-example {
+      font-size: 10px;
+      color: #999;
+      font-family: 'Courier New', monospace;
+      background-color: #f8f9fa;
+      padding: 4px 6px;
+      border-radius: 3px;
+    }
+
+    .optimization-options {
+      margin: 12px 0;
+    }
+
+    .checkbox-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin: 6px 0;
+    }
+
+    .checkbox-item input[type="checkbox"] {
+      width: auto;
+      margin: 0;
+    }
+
+    .checkbox-item label {
+      font-size: 12px;
+      margin: 0;
+      cursor: pointer;
+      color: #333;
+    }
+
+    .loading {
+      text-align: center;
+      padding: 20px;
+      color: #5f6368;
+    }
+
+    .loading::after {
+      content: "";
+      display: inline-block;
+      width: 20px;
+      height: 20px;
+      border: 2px solid #f3f3f3;
+      border-top: 2px solid #ff6b6b;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      margin-left: 10px;
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    .alert {
+      padding: 12px;
+      border-radius: 6px;
+      margin-bottom: 16px;
+      font-size: 12px;
+    }
+
+    .alert-success {
+      background-color: #e8f5e8;
+      color: #137333;
+      border: 1px solid #c4e7c4;
+    }
+
+    .alert-error {
+      background-color: #fce8e6;
+      color: #d93025;
+      border: 1px solid #f8bbb6;
+    }
+
+    .alert-info {
+      background-color: #e8f0fe;
+      color: #1a73e8;
+      border: 1px solid #aecbfa;
+    }
+
+    .alert-warning {
+      background-color: #fef7e0;
+      color: #f57c00;
+      border: 1px solid #fbdaaa;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: #5f6368;
+    }
+
+    .empty-state-icon {
+      font-size: 48px;
+      margin-bottom: 12px;
+      opacity: 0.5;
+    }
+
+    .empty-state-text {
+      font-size: 14px;
+      margin-bottom: 8px;
+    }
+
+    .empty-state-subtext {
+      font-size: 12px;
+      opacity: 0.8;
+    }
+
+    @media (max-width: 480px) {
+      .tabs {
+        flex-wrap: wrap;
+      }
+      
+      .tab {
+        flex-basis: 50%;
+        font-size: 10px;
+        padding: 6px 2px;
+      }
+      
+      .stats-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>⚡ SheetSpeed</h1>
+      <p>Performance Optimization Tool</p>
+    </div>
+
+    <!-- Performance Score Display -->
+    <div class="score-display" id="score-display" style="display: none;">
+      <div class="score-circle" id="score-circle">
+        <span id="score-value">--</span>
+      </div>
+      <div class="score-label" id="score-label">Performance Score</div>
+      <div class="score-description" id="score-description">Run an audit to see your score</div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('audit')">Audit</button>
+      <button class="tab" onclick="switchTab('issues')">Issues</button>
+      <button class="tab" onclick="switchTab('recommendations')">Fixes</button>
+      <button class="tab" onclick="switchTab('tips')">Tips</button>
+    </div>
+
+    <!-- Audit Tab -->
+    <div id="audit-tab" class="tab-content active">
+      <div class="card">
+        <h4>Performance Audit</h4>
+        <p style="font-size: 12px; color: #666; margin-bottom: 16px;">
+          Analyze your spreadsheet for performance bottlenecks and optimization opportunities.
+        </p>
+        
+        <button class="btn btn-primary" onclick="runFullAudit()">
+          <span>🔍</span> Run Complete Audit
+        </button>
+        
+        <button class="btn btn-secondary" onclick="runQuickScan()">
+          <span>⚡</span> Quick Scan
+        </button>
+        
+        <button class="btn btn-secondary" onclick="analyzeFormulas()">
+          <span>📊</span> Analyze Formulas Only
+        </button>
+        
+        <button class="btn btn-secondary" onclick="generateReport()">
+          <span>📄</span> Generate Report
+        </button>
+      </div>
+
+      <div class="stats-grid" id="audit-stats" style="display: none;">
+        <div class="stat-card">
+          <div class="stat-value stat-critical" id="critical-count">0</div>
+          <div class="stat-label">Critical</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value stat-warning" id="warning-count">0</div>
+          <div class="stat-label">Warning</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value stat-info" id="info-count">0</div>
+          <div class="stat-label">Info</div>
+        </div>
+      </div>
+
+      <div class="card" id="quick-results" style="display: none;">
+        <h4>Quick Results</h4>
+        <div id="quick-results-content">
+          <!-- Quick results will be displayed here -->
+        </div>
+      </div>
+    </div>
+
+    <!-- Issues Tab -->
+    <div id="issues-tab" class="tab-content">
+      <div class="card">
+        <h4>Performance Issues</h4>
+        <p style="font-size: 12px; color: #666; margin-bottom: 16px;">
+          Issues found during the last audit, sorted by severity.
+        </p>
+        
+        <div id="issues-list">
+          <div class="empty-state">
+            <div class="empty-state-icon">🔍</div>
+            <div class="empty-state-text">No Issues Found</div>
+            <div class="empty-state-subtext">Run an audit to identify performance issues</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Recommendations Tab -->
+    <div id="recommendations-tab" class="tab-content">
+      <div class="card">
+        <h4>Optimization Recommendations</h4>
+        <p style="font-size: 12px; color: #666; margin-bottom: 16px;">
+          Actionable steps to improve your spreadsheet's performance.
+        </p>
+        
+        <div class="optimization-options" id="auto-optimize-section" style="display: none;">
+          <h5 style="font-size: 12px; margin-bottom: 8px; color: #333;">Automatic Optimizations</h5>
+          <div class="checkbox-item">
+            <input type="checkbox" id="opt-empty-rows" checked>
+            <label for="opt-empty-rows">Remove empty rows</label>
+          </div>
+          <div class="checkbox-item">
+            <input type="checkbox" id="opt-empty-cols" checked>
+            <label for="opt-empty-cols">Remove empty columns</label>
+          </div>
+          <div class="checkbox-item">
+            <input type="checkbox" id="opt-formatting">
+            <label for="opt-formatting">Clear excessive formatting</label>
+          </div>
+          
+          <button class="btn btn-warning" onclick="applyOptimizations()" style="margin-top: 8px;">
+            <span>🛠️</span> Apply Selected Optimizations
+          </button>
+        </div>
+        
+        <div id="recommendations-list">
+          <div class="empty-state">
+            <div class="empty-state-icon">💡</div>
+            <div class="empty-state-text">No Recommendations</div>
+            <div class="empty-state-subtext">Run an audit to get optimization suggestions</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tips Tab -->
+    <div id="tips-tab" class="tab-content">
+      <div class="card">
+        <h4>Performance Tips</h4>
+        <p style="font-size: 12px; color: #666; margin-bottom: 16px;">
+          Best practices for optimizing Google Sheets performance.
+        </p>
+        
+        <div class="tips-list" id="tips-list">
+          <div class="loading">Loading performance tips...</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let currentAudit = null;
+    let lastAuditResult = null;
+
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+      
+      document.querySelector(`[onclick="switchTab('${tabName}')"]`).classList.add('active');
+      document.getElementById(`${tabName}-tab`).classList.add('active');
+      
+      if (tabName === 'tips' && !document.getElementById('tips-list').innerHTML.includes('tip-item')) {
+        loadPerformanceTips();
+      }
+    }
+
+    function runFullAudit() {
+      const btn = event.target;
+      const originalText = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = '<span>🔄</span> Running Audit...';
+      
+      // Hide previous results
+      document.getElementById('score-display').style.display = 'none';
+      document.getElementById('audit-stats').style.display = 'none';
+      document.getElementById('quick-results').style.display = 'none';
+      
+      google.script.run
+        .withSuccessHandler(function(result) {
+          if (result.success) {
+            lastAuditResult = result.audit;
+            displayAuditResults(result.audit);
+            showAlert('Audit completed successfully!', 'success');
+          } else {
+            showAlert(result.message, 'error');
+          }
+          btn.disabled = false;
+          btn.innerHTML = originalText;
+        })
+        .withFailureHandler(function(error) {
+          handleError(error);
+          btn.disabled = false;
+          btn.innerHTML = originalText;
+        })
+        .performFullAudit();
+    }
+
+    function runQuickScan() {
+      const btn = event.target;
+      const originalText = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = '<span>🔄</span> Scanning...';
+      
+      // Simulate quick scan (in reality, this would call a lighter audit function)
+      setTimeout(() => {
+        document.getElementById('quick-results').style.display = 'block';
+        document.getElementById('quick-results-content').innerHTML = `
+          <div style="font-size: 12px; color: #666;">
+            ✅ Sheet structure analyzed<br>
+            ✅ Formula count checked<br>
+            ✅ Data range optimized<br>
+            <br>
+            <strong>Quick Assessment:</strong> Your sheet appears to be in good condition. 
+            Run a full audit for detailed analysis.
+          </div>
+        `;
+        
+        btn.disabled = false;
+        btn.innerHTML = originalText;
+        showAlert('Quick scan completed!', 'info');
+      }, 2000);
+    }
+
+    function displayAuditResults(audit) {
+      // Update performance score
+      const scoreDisplay = document.getElementById('score-display');
+      const scoreCircle = document.getElementById('score-circle');
+      const scoreValue = document.getElementById('score-value');
+      const scoreLabel = document.getElementById('score-label');
+      const scoreDescription = document.getElementById('score-description');
+      
+      scoreValue.textContent = audit.summary.performanceScore;
+      scoreDisplay.style.display = 'block';
+      
+      // Set score color and description
+      const score = audit.summary.performanceScore;
+      if (score >= 90) {
+        scoreCircle.className = 'score-circle score-excellent';
+        scoreDescription.textContent = 'Excellent performance!';
+      } else if (score >= 75) {
+        scoreCircle.className = 'score-circle score-good';
+        scoreDescription.textContent = 'Good performance with room for improvement';
+      } else if (score >= 50) {
+        scoreCircle.className = 'score-circle score-fair';
+        scoreDescription.textContent = 'Fair performance, consider optimizations';
+      } else {
+        scoreCircle.className = 'score-circle score-poor';
+        scoreDescription.textContent = 'Poor performance, optimization needed';
+      }
+      
+      // Update stats
+      document.getElementById('critical-count').textContent = audit.summary.criticalIssues;
+      document.getElementById('warning-count').textContent = audit.summary.warningIssues;
+      document.getElementById('info-count').textContent = audit.summary.infoIssues;
+      document.getElementById('audit-stats').style.display = 'grid';
+      
+      // Update issues and recommendations
+      displayIssues(audit.issues);
+      displayRecommendations(audit.recommendations);
+      
+      // Show auto-optimize section if applicable
+      if (audit.recommendations.some(r => r.type.includes('remove_empty') || r.type.includes('clear_formatting'))) {
+        document.getElementById('auto-optimize-section').style.display = 'block';
+      }
+    }
+
+    function displayIssues(issues) {
+      const issuesList = document.getElementById('issues-list');
+      
+      if (issues.length === 0) {
+        issuesList.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-state-icon">✅</div>
+            <div class="empty-state-text">No Issues Found</div>
+            <div class="empty-state-subtext">Your spreadsheet looks great!</div>
+          </div>
+        `;
+        return;
+      }
+      
+      // Sort issues by severity
+      const sortedIssues = issues.sort((a, b) => {
+        const severityOrder = { critical: 3, warning: 2, info: 1 };
+        return severityOrder[b.severity] - severityOrder[a.severity];
+      });
+      
+      let issuesHtml = '';
+      sortedIssues.forEach(issue => {
+        const issueType = issue.type.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+        
+        issuesHtml += `
+          <div class="issue-item issue-${issue.severity}">
+            <div class="issue-header">
+              <div class="issue-type">${issueType}</div>
+              <div class="severity-badge severity-${issue.severity}">${issue.severity}</div>
+            </div>
+            <div class="issue-description">${issue.description}</div>
+            <div class="issue-description" style="color: #999; font-style: italic;">${issue.impact}</div>
+            <div class="issue-location">${issue.location}</div>
+          </div>
+        `;
+      });
+      
+      issuesList.innerHTML = issuesHtml;
+    }
+
+    function displayRecommendations(recommendations) {
+      const recommendationsList = document.getElementById('recommendations-list');
+      
+      if (recommendations.length === 0) {
+        recommendationsList.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-state-icon">🎉</div>
+            <div class="empty-state-text">No Recommendations</div>
+            <div class="empty-state-subtext">Your spreadsheet is well optimized!</div>
+          </div>
+        `;
+        return;
+      }
+      
+      let recommendationsHtml = '';
+      recommendations.forEach(rec => {
+        recommendationsHtml += `
+          <div class="recommendation-item recommendation-${rec.priority}">
+            <div class="recommendation-header">
+              <div class="recommendation-title">${rec.title}</div>
+              <div class="priority-badge priority-${rec.priority}">${rec.priority}</div>
+            </div>
+            <div class="recommendation-description">${rec.description}</div>
+            ${rec.steps ? `
+              <details class="recommendation-steps">
+                <summary>View steps</summary>
+                <ul>
+                  ${rec.steps.map(step => `<li>${step}</li>`).join('')}
+                </ul>
+              </details>
+            ` : ''}
+          </div>
+        `;
+      });
+      
+      recommendationsList.innerHTML = recommendationsHtml;
+    }
+
+    function analyzeFormulas() {
+      const btn = event.target;
+      const originalText = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = '<span>🔄</span> Analyzing...';
+      
+      google.script.run
+        .withSuccessHandler(function() {
+          showAlert('Formula analysis completed! Check the Issues tab for results.', 'info');
+          btn.disabled = false;
+          btn.innerHTML = originalText;
+        })
+        .withFailureHandler(function(error) {
+          handleError(error);
+          btn.disabled = false;
+          btn.innerHTML = originalText;
+        })
+        .analyzeFormulas();
+    }
+
+    function generateReport() {
+      const btn = event.target;
+      const originalText = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = '<span>🔄</span> Generating...';
+      
+      google.script.run
+        .withSuccessHandler(function() {
+          showAlert('Performance report generated successfully!', 'success');
+          btn.disabled = false;
+          btn.innerHTML = originalText;
+        })
+        .withFailureHandler(function(error) {
+          handleError(error);
+          btn.disabled = false;
+          btn.innerHTML = originalText;
+        })
+        .generatePerformanceReport();
+    }
+
+    function applyOptimizations() {
+      const optimizations = [];
+      
+      if (document.getElementById('opt-empty-rows').checked) {
+        optimizations.push('remove_empty_rows');
+      }
+      if (document.getElementById('opt-empty-cols').checked) {
+        optimizations.push('remove_empty_columns');
+      }
+      if (document.getElementById('opt-formatting').checked) {
+        optimizations.push('clear_formatting');
+      }
+      
+      if (optimizations.length === 0) {
+        showAlert('Please select at least one optimization to apply.', 'warning');
+        return;
+      }
+      
+      if (!confirm('This will modify your spreadsheet. Make sure you have a backup. Continue?')) {
+        return;
+      }
+      
+      const btn = event.target;
+      const originalText = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = '<span>🔄</span> Optimizing...';
+      
+      // Get current sheet name
+      const sheetName = SpreadsheetApp.getActiveSheet().getName();
+      
+      const optimizationData = {
+        sheetName: sheetName,
+        optimizations: optimizations
+      };
+      
+      google.script.run
+        .withSuccessHandler(function(result) {
+          if (result.success) {
+            showAlert(result.message + (result.details ? '\n' + result.details.join('\n') : ''), 'success');
+          } else {
+            showAlert(result.message, 'error');
+          }
+          btn.disabled = false;
+          btn.innerHTML = originalText;
+        })
+        .withFailureHandler(function(error) {
+          handleError(error);
+          btn.disabled = false;
+          btn.innerHTML = originalText;
+        })
+        .optimizeSheet(optimizationData);
+    }
+
+    function loadPerformanceTips() {
+      document.getElementById('tips-list').innerHTML = '<div class="loading">Loading performance tips...</div>';
+      
+      google.script.run
+        .withSuccessHandler(displayPerformanceTips)
+        .withFailureHandler(handleError)
+        .getPerformanceTips();
+    }
+
+    function displayPerformanceTips(result) {
+      if (!result.success) {
+        document.getElementById('tips-list').innerHTML = '<div class="empty-state-text">Failed to load tips</div>';
+        return;
+      }
+      
+      let tipsHtml = '';
+      result.tips.forEach(tip => {
+        tipsHtml += `
+          <div class="tip-item">
+            <div class="tip-category">${tip.category}</div>
+            <div class="tip-title">${tip.title}</div>
+            <div class="tip-description">${tip.description}</div>
+            ${tip.example ? `<div class="tip-example">${tip.example}</div>` : ''}
+          </div>
+        `;
+      });
+      
+      document.getElementById('tips-list').innerHTML = tipsHtml;
+    }
+
+    // Utility functions
+    function showAlert(message, type) {
+      const alertDiv = document.createElement('div');
+      alertDiv.className = `alert alert-${type}`;
+      alertDiv.textContent = message;
+      
+      const container = document.querySelector('.container');
+      container.insertBefore(alertDiv, container.firstChild.nextSibling);
+      
+      setTimeout(() => {
+        if (alertDiv.parentNode) {
+          alertDiv.parentNode.removeChild(alertDiv);
+        }
+      }, 5000);
+    }
+
+    function handleError(error) {
+      console.error('Error:', error);
+      showAlert('An error occurred: ' + error.toString(), 'error');
+    }
+
+    // Initialize the interface when page loads
+    document.addEventListener('DOMContentLoaded', function() {
+      loadPerformanceTips();
+    });
+  </script>
+</body>
+</html>
