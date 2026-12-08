@@ -265,7 +265,7 @@
     }
 
     .severity-badge {
-      font-size: 9px;
+      font-size: 11px;
       padding: 2px 6px;
       border-radius: 10px;
       font-weight: 500;
@@ -294,7 +294,7 @@
     }
 
     .issue-location {
-      font-size: 10px;
+      font-size: 11px;
       color: #999;
       font-family: 'Courier New', monospace;
     }
@@ -334,7 +334,7 @@
     }
 
     .priority-badge {
-      font-size: 9px;
+      font-size: 11px;
       padding: 2px 6px;
       border-radius: 10px;
       font-weight: 500;
@@ -367,7 +367,7 @@
     }
 
     .recommendation-steps summary {
-      font-size: 10px;
+      font-size: 11px;
       color: #ff6b6b;
       cursor: pointer;
       font-weight: 500;
@@ -375,7 +375,7 @@
 
     .recommendation-steps ul {
       margin: 4px 0 0 16px;
-      font-size: 10px;
+      font-size: 11px;
       color: #666;
     }
 
@@ -417,7 +417,7 @@
     }
 
     .stat-label {
-      font-size: 10px;
+      font-size: 11px;
       color: #666;
       text-transform: uppercase;
     }
@@ -437,7 +437,7 @@
     }
 
     .tip-category {
-      font-size: 9px;
+      font-size: 11px;
       color: #4ecdc4;
       font-weight: 500;
       text-transform: uppercase;
@@ -458,7 +458,7 @@
     }
 
     .tip-example {
-      font-size: 10px;
+      font-size: 11px;
       color: #999;
       font-family: 'Courier New', monospace;
       background-color: #f8f9fa;
@@ -572,13 +572,51 @@
       
       .tab {
         flex-basis: 50%;
-        font-size: 10px;
+        font-size: 11px;
         padding: 6px 2px;
       }
       
       .stats-grid {
         grid-template-columns: 1fr;
       }
+    }
+
+    .result-line {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      padding: 4px 0;
+      border-bottom: 1px solid #f1f3f4;
+    }
+
+    .result-line span:last-child {
+      font-weight: 600;
+      text-align: right;
+    }
+
+    .result-note {
+      font-size: 12px;
+      color: #666;
+      margin-top: 8px;
+    }
+
+    .sheet-select {
+      width: 100%;
+      padding: 6px 8px;
+      border: 1px solid #dadce0;
+      border-radius: 6px;
+      font-size: 12px;
+      margin: 4px 0 8px;
+      font-family: inherit;
+    }
+
+    .alert {
+      white-space: pre-line;
+    }
+
+    .hidden {
+      display: none !important;
     }
   </style>
 </head>
@@ -589,8 +627,10 @@
       <p>Performance Optimization Tool</p>
     </div>
 
+    <div id="alerts" role="status" aria-live="polite"></div>
+
     <!-- Performance Score Display -->
-    <div class="score-display" id="score-display" style="display: none;">
+    <div class="score-display hidden" id="score-display">
       <div class="score-circle" id="score-circle">
         <span id="score-value">--</span>
       </div>
@@ -598,11 +638,11 @@
       <div class="score-description" id="score-description">Run an audit to see your score</div>
     </div>
 
-    <div class="tabs">
-      <button class="tab active" onclick="switchTab('audit')">Audit</button>
-      <button class="tab" onclick="switchTab('issues')">Issues</button>
-      <button class="tab" onclick="switchTab('recommendations')">Fixes</button>
-      <button class="tab" onclick="switchTab('tips')">Tips</button>
+    <div class="tabs" role="tablist">
+      <button class="tab active" data-tab="audit" onclick="switchTab('audit')">Audit</button>
+      <button class="tab" data-tab="issues" onclick="switchTab('issues')">Issues</button>
+      <button class="tab" data-tab="recommendations" onclick="switchTab('recommendations')">Fixes</button>
+      <button class="tab" data-tab="tips" onclick="switchTab('tips')">Tips</button>
     </div>
 
     <!-- Audit Tab -->
@@ -612,25 +652,25 @@
         <p style="font-size: 12px; color: #666; margin-bottom: 16px;">
           Analyze your spreadsheet for performance bottlenecks and optimization opportunities.
         </p>
-        
-        <button class="btn btn-primary" onclick="runFullAudit()">
+
+        <button class="btn btn-primary action-button" id="btn-audit" onclick="runFullAudit()">
           <span>🔍</span> Run Complete Audit
         </button>
-        
-        <button class="btn btn-secondary" onclick="runQuickScan()">
+
+        <button class="btn btn-secondary action-button" id="btn-quick" onclick="runQuickScan()">
           <span>⚡</span> Quick Scan
         </button>
-        
-        <button class="btn btn-secondary" onclick="analyzeFormulas()">
+
+        <button class="btn btn-secondary action-button" id="btn-formulas" onclick="analyzeFormulasOnly()">
           <span>📊</span> Analyze Formulas Only
         </button>
-        
-        <button class="btn btn-secondary" onclick="generateReport()">
+
+        <button class="btn btn-secondary action-button" id="btn-report" onclick="generateReport()">
           <span>📄</span> Generate Report
         </button>
       </div>
 
-      <div class="stats-grid" id="audit-stats" style="display: none;">
+      <div class="stats-grid hidden" id="audit-stats">
         <div class="stat-card">
           <div class="stat-value stat-critical" id="critical-count">0</div>
           <div class="stat-label">Critical</div>
@@ -645,11 +685,9 @@
         </div>
       </div>
 
-      <div class="card" id="quick-results" style="display: none;">
-        <h4>Quick Results</h4>
-        <div id="quick-results-content">
-          <!-- Quick results will be displayed here -->
-        </div>
+      <div class="card hidden" id="quick-results">
+        <h4 id="quick-results-title">Quick Results</h4>
+        <div id="quick-results-content"></div>
       </div>
     </div>
 
@@ -657,14 +695,14 @@
     <div id="issues-tab" class="tab-content">
       <div class="card">
         <h4>Performance Issues</h4>
-        <p style="font-size: 12px; color: #666; margin-bottom: 16px;">
+        <p style="font-size: 12px; color: #666; margin-bottom: 16px;" id="issues-intro">
           Issues found during the last audit, sorted by severity.
         </p>
-        
+
         <div id="issues-list">
           <div class="empty-state">
             <div class="empty-state-icon">🔍</div>
-            <div class="empty-state-text">No Issues Found</div>
+            <div class="empty-state-text">No Audit Yet</div>
             <div class="empty-state-subtext">Run an audit to identify performance issues</div>
           </div>
         </div>
@@ -678,31 +716,33 @@
         <p style="font-size: 12px; color: #666; margin-bottom: 16px;">
           Actionable steps to improve your spreadsheet's performance.
         </p>
-        
-        <div class="optimization-options" id="auto-optimize-section" style="display: none;">
-          <h5 style="font-size: 12px; margin-bottom: 8px; color: #333;">Automatic Optimizations</h5>
+
+        <div class="optimization-options hidden" id="auto-optimize-section">
+          <h5 style="font-size: 12px; margin-bottom: 8px; color: #333;">Automatic Fixes: trim empty rows and columns</h5>
+          <label for="opt-sheet" style="font-size: 12px;">Sheet</label>
+          <select id="opt-sheet" class="sheet-select" onchange="updateFixOptions()"></select>
           <div class="checkbox-item">
-            <input type="checkbox" id="opt-empty-rows" checked>
-            <label for="opt-empty-rows">Remove empty rows</label>
+            <input type="checkbox" id="opt-trim-rows" checked>
+            <label for="opt-trim-rows" id="opt-trim-rows-label">Delete empty rows below the data</label>
           </div>
           <div class="checkbox-item">
-            <input type="checkbox" id="opt-empty-cols" checked>
-            <label for="opt-empty-cols">Remove empty columns</label>
+            <input type="checkbox" id="opt-trim-cols" checked>
+            <label for="opt-trim-cols" id="opt-trim-cols-label">Delete empty columns right of the data</label>
           </div>
           <div class="checkbox-item">
             <input type="checkbox" id="opt-formatting">
-            <label for="opt-formatting">Clear excessive formatting</label>
+            <label for="opt-formatting">Clear formatting outside the data</label>
           </div>
-          
-          <button class="btn btn-warning" onclick="applyOptimizations()" style="margin-top: 8px;">
-            <span>🛠️</span> Apply Selected Optimizations
+
+          <button class="btn btn-warning action-button" id="btn-optimize" onclick="applyOptimizations()" style="margin-top: 8px;">
+            <span>🛠️</span> Apply Selected Fixes
           </button>
         </div>
-        
+
         <div id="recommendations-list">
           <div class="empty-state">
             <div class="empty-state-icon">💡</div>
-            <div class="empty-state-text">No Recommendations</div>
+            <div class="empty-state-text">No Audit Yet</div>
             <div class="empty-state-subtext">Run an audit to get optimization suggestions</div>
           </div>
         </div>
@@ -716,7 +756,7 @@
         <p style="font-size: 12px; color: #666; margin-bottom: 16px;">
           Best practices for optimizing Google Sheets performance.
         </p>
-        
+
         <div class="tips-list" id="tips-list">
           <div class="loading">Loading performance tips...</div>
         </div>
@@ -725,138 +765,162 @@
   </div>
 
   <script>
-    function escapeHtml(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function(c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+    var lastAudit = null;
+    var busyButton = null;
+    var SEVERITIES = ['critical', 'warning', 'info'];
+    var PRIORITIES = ['high', 'medium', 'low'];
 
-    let currentAudit = null;
-    let lastAuditResult = null;
+    function escapeHtml(value) {
+      return String(value === null || value === undefined ? '' : value).replace(/[&<>"']/g, function (ch) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+      });
+    }
+
+    function formatNumber(value) {
+      return Number(value || 0).toLocaleString('en-US');
+    }
 
     function switchTab(tabName) {
-      document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
-      document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
-      
-      document.querySelector(`[onclick="switchTab('${tabName}')"]`).classList.add('active');
-      document.getElementById(`${tabName}-tab`).classList.add('active');
-      
-      if (tabName === 'tips' && !document.getElementById('tips-list').innerHTML.includes('tip-item')) {
+      document.querySelectorAll('.tab').forEach(function (tab) {
+        tab.classList.toggle('active', tab.getAttribute('data-tab') === tabName);
+      });
+      document.querySelectorAll('.tab-content').forEach(function (content) {
+        content.classList.toggle('active', content.id === tabName + '-tab');
+      });
+      if (tabName === 'tips' && !document.getElementById('tips-list').querySelector('.tip-item')) {
         loadPerformanceTips();
       }
     }
 
+    function startBusy(buttonId, text) {
+      document.querySelectorAll('.action-button').forEach(function (button) {
+        button.disabled = true;
+      });
+      busyButton = document.getElementById(buttonId);
+      busyButton.setAttribute('data-label', busyButton.innerHTML);
+      busyButton.innerHTML = '<span>🔄</span> ' + escapeHtml(text);
+    }
+
+    function stopBusy() {
+      if (busyButton) {
+        busyButton.innerHTML = busyButton.getAttribute('data-label');
+        busyButton = null;
+      }
+      document.querySelectorAll('.action-button').forEach(function (button) {
+        button.disabled = false;
+      });
+    }
+
+    function handleError(error) {
+      stopBusy();
+      showAlert('An error occurred: ' + (error && error.message ? error.message : String(error)), 'error');
+    }
+
+    function resultLine(label, value) {
+      return '<div class="result-line"><span>' + escapeHtml(label) + '</span><span>' + escapeHtml(value) + '</span></div>';
+    }
+
+    function showResultsCard(title, html) {
+      document.getElementById('quick-results-title').textContent = title;
+      document.getElementById('quick-results-content').innerHTML = html;
+      document.getElementById('quick-results').classList.remove('hidden');
+    }
+
     function runFullAudit() {
-      const btn = event.target;
-      const originalText = btn.innerHTML;
-      btn.disabled = true;
-      btn.innerHTML = '<span>🔄</span> Running Audit...';
-      
-      // Hide previous results
-      document.getElementById('score-display').style.display = 'none';
-      document.getElementById('audit-stats').style.display = 'none';
-      document.getElementById('quick-results').style.display = 'none';
-      
+      startBusy('btn-audit', 'Running Audit...');
       google.script.run
-        .withSuccessHandler(function(result) {
-          if (result.success) {
-            lastAuditResult = result.audit;
-            displayAuditResults(result.audit);
-            showAlert('Audit completed successfully!', 'success');
-          } else {
-            showAlert(result.message, 'error');
-          }
-          btn.disabled = false;
-          btn.innerHTML = originalText;
+        .withSuccessHandler(function (result) {
+          stopBusy();
+          lastAudit = result.audit;
+          displayAuditResults(result.audit);
+          showAlert('Audit completed: ' + result.audit.summary.totalIssues + ' issue(s), score ' + result.audit.summary.performanceScore + '/100.', 'success');
         })
-        .withFailureHandler(function(error) {
-          handleError(error);
-          btn.disabled = false;
-          btn.innerHTML = originalText;
-        })
+        .withFailureHandler(handleError)
         .performFullAudit();
     }
 
     function runQuickScan() {
-      const btn = event.target;
-      const originalText = btn.innerHTML;
-      btn.disabled = true;
-      btn.innerHTML = '<span>🔄</span> Scanning...';
-
-      document.getElementById('quick-results').style.display = 'block';
-      document.getElementById('quick-results-content').innerHTML =
-        '<div class="loading">Analysing the active sheet...</div>';
-
+      startBusy('btn-quick', 'Scanning...');
       google.script.run
-        .withSuccessHandler(function(result) {
-          btn.disabled = false;
-          btn.innerHTML = originalText;
-
-          if (result && result.success) {
-            displayQuickScan(result.scan);
-            showAlert('Quick scan of "' + result.scan.metrics.sheetName + '" completed.', 'info');
-          } else {
-            document.getElementById('quick-results-content').innerHTML = '';
-            showAlert(result ? result.message : 'Quick scan failed', 'error');
+        .withSuccessHandler(function (scan) {
+          stopBusy();
+          var html = resultLine('Cells used', formatNumber(scan.totalCells) + ' of ' + formatNumber(scan.cellLimit) + ' (' + scan.percentOfLimit + '%)') +
+            resultLine('Cells with data', formatNumber(scan.dataCells)) +
+            resultLine('Sheets', scan.totalSheets);
+          scan.largestSheets.forEach(function (sheet, index) {
+            html += resultLine(index === 0 ? 'Largest sheets' : '', sheet.name + ': ' + formatNumber(sheet.gridCells) + ' cells');
+          });
+          scan.sheetsWithUnusedCells.forEach(function (sheet, index) {
+            html += resultLine(index === 0 ? 'Many unused cells' : '', sheet.name + ': ' + formatNumber(sheet.unusedCells));
+          });
+          var active = scan.activeSheet;
+          html += '<div class="result-note"><strong>Active sheet: ' + escapeHtml(active.name) + '</strong></div>' +
+            resultLine('Data range', formatNumber(active.lastRow) + ' rows × ' + formatNumber(active.lastColumn) + ' columns') +
+            resultLine('Unused cells in its grid', formatNumber(active.unusedCells)) +
+            resultLine('Formulas', formatNumber(active.formulaCells) + ' (volatile calls ' + formatNumber(active.volatileCalls) + ', imports ' + formatNumber(active.importCalls) + ', ARRAYFORMULA ' + formatNumber(active.arrayFormulas) + ')') +
+            resultLine('Issues on this sheet', active.summary.critical + ' critical, ' + active.summary.warning + ' warning, ' + active.summary.info + ' info');
+          active.issues.forEach(function (issue) {
+            html += '<div class="result-note">' + escapeHtml(issue.description) + '</div>';
+          });
+          if (active.sampled) {
+            html += '<div class="result-note">Formula counts cover the first ' + formatNumber(active.scannedRows) + ' rows of the active sheet only.</div>';
           }
+          html += '<div class="result-note"><strong>Quick Assessment:</strong> ' + escapeHtml(scan.verdict) + ' The active-sheet figures cover that sheet only; run a complete audit to check every sheet.</div>';
+          showResultsCard('Quick Scan', html);
+          showAlert('Quick scan completed!', 'info');
         })
-        .withFailureHandler(function(error) {
-          btn.disabled = false;
-          btn.innerHTML = originalText;
-          document.getElementById('quick-results-content').innerHTML = '';
-          handleError(error);
-        })
+        .withFailureHandler(handleError)
         .performQuickScan();
     }
 
-    function displayQuickScan(scan) {
-      const m = scan.metrics;
-      const s = scan.summary;
+    function analyzeFormulasOnly() {
+      startBusy('btn-formulas', 'Analyzing...');
+      google.script.run
+        .withSuccessHandler(function (analysis) {
+          stopBusy();
+          var stats = analysis.formulas;
+          var volatile = Object.keys(stats.volatile).map(function (name) { return name + ' ×' + stats.volatile[name]; }).join(', ');
+          var html = resultLine('Formulas', formatNumber(stats.formulaCells)) +
+            resultLine('Volatile function calls', formatNumber(stats.volatileCalls)) +
+            (volatile ? resultLine('', volatile) : '') +
+            resultLine('External imports', formatNumber(stats.importCalls)) +
+            resultLine('Exact-match lookups', formatNumber(stats.exactLookups)) +
+            resultLine('ARRAYFORMULA cells', formatNumber(stats.arrayFormulas)) +
+            resultLine('Formulas referring to their own cell', formatNumber(stats.selfReferences.length));
+          if (stats.selfReferences.length) {
+            html += resultLine('', stats.selfReferences.slice(0, 5).join(', ') + (stats.selfReferences.length > 5 ? ', ...' : ''));
+          }
+          if (stats.sampledSheets.length) {
+            html += '<div class="result-note">Large sheets were checked from the top: ' + escapeHtml(stats.sampledSheets.join(', ')) + '.</div>';
+          }
+          html += '<div class="result-note">' + (analysis.issues.length
+            ? analysis.issues.length + ' formula issue(s): see the Issues tab.'
+            : 'No formula issues found.') + '</div>';
+          showResultsCard('Formula Analysis', html);
+          displayIssues(analysis.issues, 'Formula issues found by the last formula analysis, sorted by severity.');
+          showAlert('Formula analysis completed!', 'info');
+        })
+        .withFailureHandler(handleError)
+        .getFormulaAnalysis();
+    }
 
-      let html = '<div style="font-size: 12px; color: #444; line-height: 1.7;">';
-      html += '<strong>Active sheet:</strong> ' + escapeHtml(m.sheetName) + '<br>';
-      html += 'Data range: ' + escapeHtml(m.lastRow) + ' rows &times; ' + escapeHtml(m.lastColumn) +
-              ' columns (' + escapeHtml(m.usedCells.toLocaleString()) + ' cells)<br>';
-      html += 'Allocated grid: ' + escapeHtml(m.allocatedCells.toLocaleString()) + ' cells, ' +
-              escapeHtml(m.emptyAllocatedCells.toLocaleString()) + ' of them empty<br>';
-      html += 'Formulas: ' + escapeHtml(m.formulaCells.toLocaleString()) +
-              ' (volatile: ' + escapeHtml(m.volatileFormulaCells) +
-              ', IMPORTRANGE: ' + escapeHtml(m.importRangeCells) +
-              ', ARRAYFORMULA: ' + escapeHtml(m.arrayFormulaCells) + ')<br>';
-
-      if (m.sampleTruncated) {
-        html += '<em>Formula counts cover the first ' + escapeHtml(m.sampledRows) + ' rows and ' +
-                escapeHtml(m.sampledColumns) + ' columns only.</em><br>';
-      }
-
-      html += '<br><strong>Issues on this sheet:</strong> ' +
-              escapeHtml(s.critical) + ' critical, ' +
-              escapeHtml(s.warning) + ' warning, ' +
-              escapeHtml(s.info) + ' info<br>';
-
-      if (scan.issues.length) {
-        html += '<ul style="margin: 6px 0 0 16px; padding: 0;">';
-        scan.issues.slice(0, 5).forEach(function(issue) {
-          html += '<li>' + escapeHtml(issue.description) + '</li>';
-        });
-        html += '</ul>';
-      }
-
-      html += '<br>This covers the active sheet only. Run a complete audit to check every sheet.';
-      html += '</div>';
-
-      document.getElementById('quick-results-content').innerHTML = html;
+    function generateReport() {
+      startBusy('btn-report', 'Generating...');
+      google.script.run
+        .withSuccessHandler(function (result) {
+          stopBusy();
+          showAlert(result.message, 'success');
+        })
+        .withFailureHandler(handleError)
+        .createPerformanceReport();
     }
 
     function displayAuditResults(audit) {
-      // Update performance score
-      const scoreDisplay = document.getElementById('score-display');
-      const scoreCircle = document.getElementById('score-circle');
-      const scoreValue = document.getElementById('score-value');
-      const scoreLabel = document.getElementById('score-label');
-      const scoreDescription = document.getElementById('score-description');
-      
-      scoreValue.textContent = audit.summary.performanceScore;
-      scoreDisplay.style.display = 'block';
-      
-      // Set score color and description
-      const score = audit.summary.performanceScore;
+      var score = audit.summary.performanceScore;
+      var scoreCircle = document.getElementById('score-circle');
+      var scoreDescription = document.getElementById('score-description');
+      document.getElementById('score-value').textContent = score;
+      document.getElementById('score-display').classList.remove('hidden');
       if (score >= 90) {
         scoreCircle.className = 'score-circle score-excellent';
         scoreDescription.textContent = 'Excellent performance!';
@@ -870,243 +934,185 @@
         scoreCircle.className = 'score-circle score-poor';
         scoreDescription.textContent = 'Poor performance, optimization needed';
       }
-      
-      // Update stats
+      document.getElementById('score-label').textContent = 'Performance Score · ' + formatNumber(audit.summary.totalCells) + ' cells';
+
       document.getElementById('critical-count').textContent = audit.summary.criticalIssues;
       document.getElementById('warning-count').textContent = audit.summary.warningIssues;
       document.getElementById('info-count').textContent = audit.summary.infoIssues;
-      document.getElementById('audit-stats').style.display = 'grid';
-      
-      // Update issues and recommendations
-      displayIssues(audit.issues);
+      document.getElementById('audit-stats').classList.remove('hidden');
+
+      displayIssues(audit.issues, 'Issues found during the audit of ' + audit.generatedAt + ', sorted by severity.');
       displayRecommendations(audit.recommendations);
-      
-      // Show auto-optimize section if applicable
-      if (audit.recommendations.some(r => r.type.includes('remove_empty') || r.type.includes('clear_formatting'))) {
-        document.getElementById('auto-optimize-section').style.display = 'block';
-      }
+      displayFixOptions(audit.sheets);
     }
 
-    function displayIssues(issues) {
-      const issuesList = document.getElementById('issues-list');
-      
-      if (issues.length === 0) {
-        issuesList.innerHTML = `
-          <div class="empty-state">
-            <div class="empty-state-icon">✅</div>
-            <div class="empty-state-text">No Issues Found</div>
-            <div class="empty-state-subtext">Your spreadsheet looks great!</div>
-          </div>
-        `;
+    function displayIssues(issues, intro) {
+      var issuesList = document.getElementById('issues-list');
+      document.getElementById('issues-intro').textContent = intro;
+      if (!issues.length) {
+        issuesList.innerHTML =
+          '<div class="empty-state">' +
+          '<div class="empty-state-icon">✅</div>' +
+          '<div class="empty-state-text">No Issues Found</div>' +
+          '<div class="empty-state-subtext">Your spreadsheet looks great!</div>' +
+          '</div>';
         return;
       }
-      
-      // Sort issues by severity
-      const sortedIssues = issues.sort((a, b) => {
-        const severityOrder = { critical: 3, warning: 2, info: 1 };
-        return severityOrder[b.severity] - severityOrder[a.severity];
-      });
-      
-      let issuesHtml = '';
-      sortedIssues.forEach(issue => {
-        const issueType = issue.type.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
-        
-        issuesHtml += `
-          <div class="issue-item issue-${escapeHtml(issue.severity)}">
-            <div class="issue-header">
-              <div class="issue-type">${escapeHtml(issueType)}</div>
-              <div class="severity-badge severity-${escapeHtml(issue.severity)}">${escapeHtml(issue.severity)}</div>
-            </div>
-            <div class="issue-description">${escapeHtml(issue.description)}</div>
-            <div class="issue-description" style="color: #999; font-style: italic;">${escapeHtml(issue.impact)}</div>
-            <div class="issue-location">${escapeHtml(issue.location)}</div>
-          </div>
-        `;
-      });
-      
-      issuesList.innerHTML = issuesHtml;
+      issuesList.innerHTML = issues.map(function (issue) {
+        var severity = SEVERITIES.indexOf(issue.severity) >= 0 ? issue.severity : 'info';
+        var issueType = String(issue.type).replace(/_/g, ' ');
+        return '<div class="issue-item issue-' + severity + '">' +
+          '<div class="issue-header">' +
+          '<div class="issue-type">' + escapeHtml(issueType) + '</div>' +
+          '<div class="severity-badge severity-' + severity + '">' + severity + '</div>' +
+          '</div>' +
+          '<div class="issue-description">' + escapeHtml(issue.description) + '</div>' +
+          '<div class="issue-description" style="color: #999; font-style: italic;">' + escapeHtml(issue.impact) + '</div>' +
+          '<div class="issue-location">' + escapeHtml(issue.location) + '</div>' +
+          '</div>';
+      }).join('');
     }
 
     function displayRecommendations(recommendations) {
-      const recommendationsList = document.getElementById('recommendations-list');
-      
-      if (recommendations.length === 0) {
-        recommendationsList.innerHTML = `
-          <div class="empty-state">
-            <div class="empty-state-icon">🎉</div>
-            <div class="empty-state-text">No Recommendations</div>
-            <div class="empty-state-subtext">Your spreadsheet is well optimized!</div>
-          </div>
-        `;
+      var recommendationsList = document.getElementById('recommendations-list');
+      if (!recommendations.length) {
+        recommendationsList.innerHTML =
+          '<div class="empty-state">' +
+          '<div class="empty-state-icon">🎉</div>' +
+          '<div class="empty-state-text">No Recommendations</div>' +
+          '<div class="empty-state-subtext">Your spreadsheet is well optimized!</div>' +
+          '</div>';
         return;
       }
-      
-      let recommendationsHtml = '';
-      recommendations.forEach(rec => {
-        recommendationsHtml += `
-          <div class="recommendation-item recommendation-${escapeHtml(rec.priority)}">
-            <div class="recommendation-header">
-              <div class="recommendation-title">${escapeHtml(rec.title)}</div>
-              <div class="priority-badge priority-${escapeHtml(rec.priority)}">${escapeHtml(rec.priority)}</div>
-            </div>
-            <div class="recommendation-description">${escapeHtml(rec.description)}</div>
-            ${rec.steps ? `
-              <details class="recommendation-steps">
-                <summary>View steps</summary>
-                <ul>
-                  ${rec.steps.map(step => `<li>${escapeHtml(step)}</li>`).join('')}
-                </ul>
-              </details>
-            ` : ''}
-          </div>
-        `;
+      recommendationsList.innerHTML = recommendations.map(function (rec) {
+        var priority = PRIORITIES.indexOf(rec.priority) >= 0 ? rec.priority : 'low';
+        var steps = rec.steps && rec.steps.length
+          ? '<details class="recommendation-steps"><summary>View steps</summary><ul>' +
+            rec.steps.map(function (step) { return '<li>' + escapeHtml(step) + '</li>'; }).join('') +
+            '</ul></details>'
+          : '';
+        return '<div class="recommendation-item recommendation-' + priority + '">' +
+          '<div class="recommendation-header">' +
+          '<div class="recommendation-title">' + escapeHtml(rec.title) + '</div>' +
+          '<div class="priority-badge priority-' + priority + '">' + priority + '</div>' +
+          '</div>' +
+          '<div class="recommendation-description">' + escapeHtml(rec.description) + '</div>' +
+          '<div class="issue-location">' + escapeHtml(rec.sheet) + '</div>' +
+          (rec.autoFix ? '<div class="recommendation-description"><strong>Automatic fix available above.</strong></div>' : '') +
+          steps +
+          '</div>';
+      }).join('');
+    }
+
+    function displayFixOptions(sheets) {
+      var section = document.getElementById('auto-optimize-section');
+      var candidates = sheets.filter(function (sheet) {
+        return sheet.unusedRows > 0 || sheet.unusedColumns > 0;
+      }).sort(function (a, b) {
+        return b.unusedCells - a.unusedCells;
       });
-      
-      recommendationsList.innerHTML = recommendationsHtml;
+      if (!candidates.length) {
+        section.classList.add('hidden');
+        return;
+      }
+      var select = document.getElementById('opt-sheet');
+      select.innerHTML = candidates.map(function (sheet) {
+        return '<option value="' + escapeHtml(sheet.name) + '">' + escapeHtml(sheet.name) + ' (' + formatNumber(sheet.unusedCells) + ' unused cells)</option>';
+      }).join('');
+      section.classList.remove('hidden');
+      updateFixOptions();
     }
 
-    function analyzeFormulas() {
-      const btn = event.target;
-      const originalText = btn.innerHTML;
-      btn.disabled = true;
-      btn.innerHTML = '<span>🔄</span> Analyzing...';
-      
-      google.script.run
-        .withSuccessHandler(function() {
-          showAlert('Formula analysis completed! Check the Issues tab for results.', 'info');
-          btn.disabled = false;
-          btn.innerHTML = originalText;
-        })
-        .withFailureHandler(function(error) {
-          handleError(error);
-          btn.disabled = false;
-          btn.innerHTML = originalText;
-        })
-        .analyzeFormulas();
+    function selectedSheetStats() {
+      var name = document.getElementById('opt-sheet').value;
+      return lastAudit ? lastAudit.sheets.filter(function (sheet) { return sheet.name === name; })[0] : null;
     }
 
-    function generateReport() {
-      const btn = event.target;
-      const originalText = btn.innerHTML;
-      btn.disabled = true;
-      btn.innerHTML = '<span>🔄</span> Generating...';
-      
-      google.script.run
-        .withSuccessHandler(function() {
-          showAlert('Performance report generated successfully!', 'success');
-          btn.disabled = false;
-          btn.innerHTML = originalText;
-        })
-        .withFailureHandler(function(error) {
-          handleError(error);
-          btn.disabled = false;
-          btn.innerHTML = originalText;
-        })
-        .generatePerformanceReport();
+    function updateFixOptions() {
+      var sheet = selectedSheetStats();
+      if (!sheet) {
+        return;
+      }
+      document.getElementById('opt-trim-rows-label').textContent = 'Delete ' + formatNumber(sheet.unusedRows) + ' empty rows below the data';
+      document.getElementById('opt-trim-cols-label').textContent = 'Delete ' + formatNumber(sheet.unusedColumns) + ' empty columns right of the data';
     }
 
     function applyOptimizations() {
-      const optimizations = [];
-      
-      if (document.getElementById('opt-empty-rows').checked) {
-        optimizations.push('remove_empty_rows');
+      var sheet = selectedSheetStats();
+      if (!sheet) {
+        showAlert('Run a complete audit first, then choose a sheet.', 'warning');
+        return;
       }
-      if (document.getElementById('opt-empty-cols').checked) {
-        optimizations.push('remove_empty_columns');
+      var optimizations = [];
+      var changes = [];
+      if (document.getElementById('opt-trim-rows').checked) {
+        optimizations.push('trim_rows');
+        changes.push('delete ' + formatNumber(sheet.unusedRows) + ' empty rows');
+      }
+      if (document.getElementById('opt-trim-cols').checked) {
+        optimizations.push('trim_columns');
+        changes.push('delete ' + formatNumber(sheet.unusedColumns) + ' empty columns');
       }
       if (document.getElementById('opt-formatting').checked) {
         optimizations.push('clear_formatting');
+        changes.push('clear formatting outside the data');
       }
-      
-      if (optimizations.length === 0) {
-        showAlert('Please select at least one optimization to apply.', 'warning');
+      if (!optimizations.length) {
+        showAlert('Please select at least one fix to apply.', 'warning');
         return;
       }
-      
-      if (!confirm('This will modify your spreadsheet. Make sure you have a backup. Continue?')) {
+      if (!confirm('SheetSpeed will ' + changes.join(', ') + ' in "' + sheet.name + '". Formatting and data validation in those rows and columns are removed too. You can restore an earlier version from File > Version history. Continue?')) {
         return;
       }
-      
-      const btn = event.target;
-      const originalText = btn.innerHTML;
-      btn.disabled = true;
-      btn.innerHTML = '<span>🔄</span> Optimizing...';
-      
-      const optimizationData = {
-        optimizations: optimizations
-      };
-      
+      startBusy('btn-optimize', 'Optimizing...');
       google.script.run
-        .withSuccessHandler(function(result) {
-          if (result.success) {
-            showAlert(result.message + (result.details ? '\n' + result.details.join('\n') : ''), 'success');
-          } else {
-            showAlert(result.message, 'error');
-          }
-          btn.disabled = false;
-          btn.innerHTML = originalText;
+        .withSuccessHandler(function (result) {
+          stopBusy();
+          showAlert(result.message + (result.details.length ? '\n' + result.details.join('\n') : ''), 'success');
+          runFullAudit();
         })
-        .withFailureHandler(function(error) {
-          handleError(error);
-          btn.disabled = false;
-          btn.innerHTML = originalText;
-        })
-        .optimizeSheet(optimizationData);
+        .withFailureHandler(handleError)
+        .optimizeSheet({ sheetName: sheet.name, optimizations: optimizations });
     }
 
     function loadPerformanceTips() {
       document.getElementById('tips-list').innerHTML = '<div class="loading">Loading performance tips...</div>';
-      
       google.script.run
         .withSuccessHandler(displayPerformanceTips)
-        .withFailureHandler(handleError)
+        .withFailureHandler(function (error) {
+          document.getElementById('tips-list').innerHTML = '<div class="empty-state-text">Failed to load tips</div>';
+          handleError(error);
+        })
         .getPerformanceTips();
     }
 
     function displayPerformanceTips(result) {
-      if (!result.success) {
-        document.getElementById('tips-list').innerHTML = '<div class="empty-state-text">Failed to load tips</div>';
-        return;
-      }
-      
-      let tipsHtml = '';
-      result.tips.forEach(tip => {
-        tipsHtml += `
-          <div class="tip-item">
-            <div class="tip-category">${escapeHtml(tip.category)}</div>
-            <div class="tip-title">${escapeHtml(tip.title)}</div>
-            <div class="tip-description">${escapeHtml(tip.description)}</div>
-            ${tip.example ? `<div class="tip-example">${escapeHtml(tip.example)}</div>` : ''}
-          </div>
-        `;
-      });
-      
-      document.getElementById('tips-list').innerHTML = tipsHtml;
+      document.getElementById('tips-list').innerHTML = result.tips.map(function (tip) {
+        return '<div class="tip-item">' +
+          '<div class="tip-category">' + escapeHtml(tip.category) + '</div>' +
+          '<div class="tip-title">' + escapeHtml(tip.title) + '</div>' +
+          '<div class="tip-description">' + escapeHtml(tip.description) + '</div>' +
+          (tip.example ? '<div class="tip-example">' + escapeHtml(tip.example) + '</div>' : '') +
+          '</div>';
+      }).join('');
     }
 
     // Utility functions
     function showAlert(message, type) {
-      const alertDiv = document.createElement('div');
-      alertDiv.className = `alert alert-${type}`;
+      var alertDiv = document.createElement('div');
+      alertDiv.className = 'alert alert-' + type;
       alertDiv.textContent = message;
-      
-      const container = document.querySelector('.container');
-      container.insertBefore(alertDiv, container.firstChild.nextSibling);
-      
-      setTimeout(() => {
+      var container = document.getElementById('alerts');
+      container.insertBefore(alertDiv, container.firstChild);
+      setTimeout(function () {
         if (alertDiv.parentNode) {
           alertDiv.parentNode.removeChild(alertDiv);
         }
-      }, 5000);
-    }
-
-    function handleError(error) {
-      console.error('Error:', error);
-      showAlert('An error occurred: ' + error.toString(), 'error');
+      }, type === 'error' ? 15000 : 6000);
     }
 
     // Initialize the interface when page loads
-    document.addEventListener('DOMContentLoaded', function() {
+    document.addEventListener('DOMContentLoaded', function () {
       loadPerformanceTips();
     });
   </script>

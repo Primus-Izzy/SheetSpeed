@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs><linearGradient id="gSheetSpeed" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="hsl(173 68% 50%)"/><stop offset="1" stop-color="hsl(201 72% 38%)"/>
+  </linearGradient></defs>
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#gSheetSpeed)"/>
+  <g transform="translate(28 28) scale(3)" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2.5L4.5 14h7l-1 7.5L19.5 10h-7z"/></g>
+</svg>

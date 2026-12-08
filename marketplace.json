@@ -1,0 +1,66 @@
+{
+  "name": "SheetSpeed",
+  "tagline": "Find what slows down your spreadsheet and fix the common causes",
+  "shortDescription": "Audit a spreadsheet for slow formulas, circular references, empty rows and columns and the 10 million cell limit, get a score and steps to fix, and trim empty grid automatically.",
+  "description": "SheetSpeed audits the spreadsheet you are working in and tells you what is likely to make it slow. You get a performance score, a list of issues sorted by severity, and recommendations with concrete steps.\n\nThe audit looks at size (large data areas, empty rows and columns beyond your data, and how close the file is to Google's 10 million cell limit), formulas (volatile functions such as NOW, TODAY and INDIRECT, IMPORTRANGE and other external imports, exact-match lookups, ARRAYFORMULA repeated in many cells, very large numbers of formulas, and formulas that refer to their own cell) and structure (conditional formatting rules, protected ranges, data validation, sheet and named-range counts).\n\nQuick Scan gives an instant size check of the spreadsheet plus the formula counts and issues of the sheet you are on, and the Formula Analyzer summarizes every formula in the file, including the exact cells that create circular references.\n\nThe Fixes tab can delete the empty rows and columns around the data of a sheet and clear formatting outside the data, after a confirmation that states exactly what will change. A report sheet with the score, issues, recommendations and sheet sizes can be generated at any time.\n\nSheetSpeed works only on the current spreadsheet, stores nothing but the report you ask for, and sends no data outside Google.",
+  "category": "Utilities",
+  "features": [
+    "Performance score with issues sorted by severity",
+    "Checks for the 10 million cell limit and empty rows and columns beyond the data",
+    "Volatile functions, external imports, exact-match lookups and repeated ARRAYFORMULAs",
+    "Accurate detection of formulas that refer to their own cell, with the cells listed",
+    "Conditional formatting, protected ranges, data validation, sheet and named-range checks",
+    "Quick Scan: spreadsheet size check plus formula counts and issues of the active sheet",
+    "Formula Analyzer for the whole spreadsheet",
+    "Recommendations with step-by-step instructions, merged per problem",
+    "Automatic fixes: trim empty rows and columns, clear formatting outside the data",
+    "Performance report sheet with issues, recommendations and sheet sizes",
+    "Apps Script Tips: general advice (SheetSpeed cannot read your script)",
+    "Never clears a sheet of yours: a report is only replaced when SheetSpeed wrote it"
+  ],
+  "howToUse": [
+    "Open Extensions > SheetSpeed > Open SheetSpeed.",
+    "Click Run Complete Audit to see the score and the number of issues.",
+    "Read each issue on the Issues tab and the recommended steps on the Fixes tab.",
+    "On the Fixes tab, pick a sheet and click Apply Selected Fixes to trim empty rows and columns.",
+    "Use Quick Scan for a size check and the active sheet's formula counts, or Analyze Formulas Only for the formula details.",
+    "Click Generate Report to write the SheetSpeed Report sheet (it never replaces a sheet of yours with the same name).",
+    "From the menu, Quick Performance Audit and Formula Analyzer show the results in a dialog."
+  ],
+  "scopes": [
+    {
+      "scope": "https://www.googleapis.com/auth/script.container.ui",
+      "why": "Shows the Extensions > SheetSpeed menu, the sidebar and the result dialogs."
+    },
+    {
+      "scope": "https://www.googleapis.com/auth/spreadsheets.currentonly",
+      "why": "Reads the structure, formulas, formatting rules and sizes of the spreadsheet being audited, writes the report sheet and applies the fixes the user confirms, only in that spreadsheet."
+    }
+  ],
+  "dataUse": [
+    "SheetSpeed reads the sheet sizes, formulas, conditional formatting rules, protected ranges, data validation and named ranges of the current spreadsheet to audit it.",
+    "Audit results are shown in the sidebar and are not stored, except in the SheetSpeed Report sheet when the user generates one. SheetSpeed only replaces a report it wrote itself.",
+    "Automatic fixes change only the sheet and the rows, columns or formatting the user confirms.",
+    "No data is sent outside Google, no email addresses are read and no analytics are collected."
+  ],
+  "externalServices": [],
+  "keywords": [
+    "performance",
+    "speed up spreadsheet",
+    "slow sheet",
+    "formula audit",
+    "circular reference",
+    "cell limit",
+    "volatile functions",
+    "optimization"
+  ],
+  "screenshot": {
+    "open": "openSidebar",
+    "sheet": "Budget (example)",
+    "setup": [
+      {
+        "eval": "(function () { var ss = SpreadsheetApp.getActive(); var sheet = ss.insertSheet('Budget (example)'); var rows = [['Item', 'Amount', 'Updated', 'Total'], ['Rent (example)', 1200, '=NOW()', '=B2*12'], ['Food (example)', 300, '=NOW()', '=B3*12'], ['Travel (example)', 150, '=TODAY()', '=B4*12'], ['Software (example)', 80, '=NOW()', '=B5*12']]; sheet.getRange(1, 1, rows.length, 4).setValues(rows); ss.setActiveSheet(sheet); ss.setActiveSelection('Budget (example)!A1'); })();"
+      }
+    ]
+  }
+}
