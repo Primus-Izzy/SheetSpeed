@@ -12,7 +12,7 @@ Check the classification Google shows for each scope on the consent screen's Dat
 
 ## 1. Prepare your computer (once)
 
-1. Install [Node.js](https://nodejs.org) 20 or later and [Git](https://git-scm.com).
+1. Install [Node.js](https://nodejs.org) 22 or later and [Git](https://git-scm.com).
 2. Turn on the Apps Script API for your Google account: <https://script.google.com/home/usersettings>.
 3. In this folder: `npm install`, then `npm run deploy -- login` (opens a browser to sign in).
 
@@ -31,8 +31,10 @@ written for SheetSpeed and served by GitHub Pages:
 They are published from the `Primus-Izzy.github.io` repository (Settings > Pages > Deploy from
 branch `main`, folder `/`). For the OAuth consent screen, Google must see that you own the domain:
 in [Google Search Console](https://search.google.com/search-console) add the URL-prefix property
-`https://primus-izzy.github.io/`, choose *HTML file* verification, commit the downloaded file to the root of the
-`Primus-Izzy.github.io` repository, and press Verify. One verification covers all add-ons.
+`https://primus-izzy.github.io/`, choose *HTML file* verification, and put the downloaded file in `publish/site-extra/` of
+the GSheet-Addons repository (the website is rebuilt from that repository each time it is published,
+so a file committed straight to `Primus-Izzy.github.io` would be removed). Once the website has been
+published again with the file, press Verify. One verification covers all add-ons.
 
 ## 3. Create the Apps Script project
 
@@ -114,7 +116,7 @@ SheetSpeed audits the spreadsheet you are working in and tells you what is likel
 
 The audit looks at size (large data areas, empty rows and columns beyond your data, and how close the file is to Google's 10 million cell limit), formulas (volatile functions such as NOW, TODAY and INDIRECT, IMPORTRANGE and other external imports, exact-match lookups, ARRAYFORMULA repeated in many cells, very large numbers of formulas, and formulas that refer to their own cell) and structure (conditional formatting rules, protected ranges, data validation, sheet and named-range counts).
 
-Quick Scan gives an instant size check without reading any cell contents, and the Formula Analyzer summarizes every formula in the file, including the exact cells that create circular references.
+Quick Scan gives an instant size check of the spreadsheet plus the formula counts and issues of the sheet you are on, and the Formula Analyzer summarizes every formula in the file, including the exact cells that create circular references.
 
 The Fixes tab can delete the empty rows and columns around the data of a sheet and clear formatting outside the data, after a confirmation that states exactly what will change. A report sheet with the score, issues, recommendations and sheet sizes can be generated at any time.
 
@@ -126,19 +128,21 @@ Features:
 - Volatile functions, external imports, exact-match lookups and repeated ARRAYFORMULAs
 - Accurate detection of formulas that refer to their own cell, with the cells listed
 - Conditional formatting, protected ranges, data validation, sheet and named-range checks
-- Quick Scan: instant size check without reading cell contents
+- Quick Scan: spreadsheet size check plus formula counts and issues of the active sheet
 - Formula Analyzer for the whole spreadsheet
 - Recommendations with step-by-step instructions, merged per problem
 - Automatic fixes: trim empty rows and columns, clear formatting outside the data
 - Performance report sheet with issues, recommendations and sheet sizes
+- Apps Script Tips: general advice (SheetSpeed cannot read your script)
+- Never clears a sheet of yours: a report is only replaced when SheetSpeed wrote it
 
 How to use:
 1. Open Extensions > SheetSpeed > Open SheetSpeed.
 2. Click Run Complete Audit to see the score and the number of issues.
 3. Read each issue on the Issues tab and the recommended steps on the Fixes tab.
 4. On the Fixes tab, pick a sheet and click Apply Selected Fixes to trim empty rows and columns.
-5. Use Quick Scan for a size check or Analyze Formulas Only for the formula details.
-6. Click Generate Report to write the SheetSpeed Report sheet.
+5. Use Quick Scan for a size check and the active sheet's formula counts, or Analyze Formulas Only for the formula details.
+6. Click Generate Report to write the SheetSpeed Report sheet (it never replaces a sheet of yours with the same name).
 7. From the menu, Quick Performance Audit and Formula Analyzer show the results in a dialog.
 
 SheetSpeed is free and open source: https://github.com/Primus-Izzy/SheetSpeed
